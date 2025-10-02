@@ -1,0 +1,211 @@
+    <!DOCTYPE html>
+    <html lang="uz">
+    <head>
+    <meta charset="UTF-8">
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+    body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #232526, #414345); color: #fff; padding: 20px; text-align: center; }
+    h1 { margin-bottom: 20px; font-size: 2rem; }
+    .login-box { 
+        background: #fff; 
+        color: #333; 
+        padding: 30px; 
+        border-radius: 12px; 
+        max-width: 300px; 
+        margin: 100px auto; 
+        box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        animation: fadeIn 1s ease-in-out;
+    }
+    .login-box input { 
+        padding: 10px; 
+        width: 90%; 
+        margin: 10px 0; 
+        border-radius: 8px; 
+        border: 1px solid #ccc; 
+        outline: none;
+        transition: all 0.3s ease;
+    }
+    .login-box input:focus {
+        border-color: #66a6ff;
+        box-shadow: 0 0 10px #66a6ff;
+        transform: scale(1.05);
+    }
+    .login-box button { 
+        padding: 10px 20px; 
+        border: none; 
+        border-radius: 8px; 
+        background: #66a6ff; 
+        color: #fff; 
+        font-weight: bold; 
+        cursor: pointer;
+        transition: background 0.3s ease, transform 0.2s;
+    }
+    .login-box button:hover { background: #4a90e2; transform: scale(1.05); }
+    .loading {
+        display: none;
+        margin-top: 10px;
+        color: #66a6ff;
+        font-weight: bold;
+        animation: pulse 1s infinite;
+    }
+    table { width: 100%; border-collapse: collapse; background: #fff; color: #333; border-radius: 10px; overflow: hidden; margin-top: 20px; display: none; }
+    th, td { padding: 12px; border-bottom: 1px solid #ccc; text-align: center; }
+    th { background: #66a6ff; color: #fff; }
+    tr:hover { background: #f1f1f1; }
+    .buttons { margin-top: 20px; }
+    button.action-btn { margin: 5px; padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold; }
+    .clear-btn { background: #f44336; } .clear-btn:hover { background: #d32f2f; }
+    .excel-btn { background: #4CAF50; } .excel-btn:hover { background: #3e8e41; }
+    .logout-btn { background: #ff9800; } .logout-btn:hover { background: #e68a00; }
+    .delete-btn { background: #e74c3c; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; }
+    .delete-btn:hover { background: #c0392b; }
+
+    /* Animatsiyalar */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px);} to { opacity: 1; transform: translateY(0);} }
+    @keyframes pulse { 0% {opacity: 0.6;} 50% {opacity: 1;} 100% {opacity: 0.6;} }
+    </style>
+    </head>
+    <body>
+    <div class="login-box" id="loginBox">
+    <h2>🔑 Admin Panel</h2>
+    <input type="password" id="password" placeholder="Parolni kiriting">
+    <button onclick="checkPassword()">Kirish</button>
+    <p id="loading" class="loading">⏳ Tekshirilmoqda...</p>
+    <p id="error" style="color:red; display:none;">❌ Noto‘g‘ri parol!</p>
+    </div>
+
+    <h1 id="title" style="display:none;">📋 To‘y mehmonlari ro‘yxati</h1>
+
+    <table id="guestTable">
+    <thead>
+        <tr><th>#</th><th>Ism</th><th>Status</th><th>Stol raqami</th><th>Vaqt</th><th>Amal</th></tr>
+    </thead>
+    <tbody></tbody>
+    </table>
+
+    <div class="buttons">
+    <button class="action-btn clear-btn" onclick="clearResponses()" style="display:none;">🗑️ Javoblarni o‘chirish</button>
+    <button class="action-btn excel-btn" onclick="exportToExcel()" style="display:none;">📊 Excelga eksport</button>
+    <button class="action-btn logout-btn" onclick="logout()" style="display:none;">🚪 Chiqish</button>
+    </div>
+
+    <audio id="bg-music" loop autoplay>
+    <source src="https://www.bensound.com/bensound-music/bensound-romantic.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+    const ADMIN_PASSWORD = "admin123";
+    let guests = JSON.parse(localStorage.getItem("guests")) || [];
+    const tableBody = document.querySelector("#guestTable tbody");
+
+    function checkPassword() {
+    const input = document.getElementById("password").value;
+    const errorMsg = document.getElementById("error");
+    const loading = document.getElementById("loading");
+    
+    errorMsg.style.display = "none";
+    loading.style.display = "block";
+
+    setTimeout(() => {
+        if(input === ADMIN_PASSWORD) {
+        sessionStorage.setItem("loggedIn", "true");
+        showPanel();
+        } else { 
+        errorMsg.style.display = "block"; 
+        }
+        loading.style.display = "none";
+    }, 1000);
+    }
+
+    function showPanel() {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("title").style.display = "block";
+    document.getElementById("guestTable").style.display = "table";
+    document.querySelectorAll(".action-btn").forEach(btn => btn.style.display = "inline-block");
+    renderTable();
+    }
+
+    function renderTable() {
+    guests = JSON.parse(localStorage.getItem("guests")) || [];
+    tableBody.innerHTML = "";
+    guests.forEach((g, i) => {
+        tableBody.innerHTML += `<tr>
+        <td>${i+1}</td>
+        <td>${g.name}</td>
+        <td>${g.status}</td>
+        <td>${g.table}</td>
+        <td>${g.time}</td>
+        <td><button class="delete-btn" onclick="deleteGuest(${i})">O‘chirish</button></td>
+        </tr>`;
+    });
+    }
+
+    function deleteGuest(index) {
+    Swal.fire({
+        title: 'Ishonchingiz komilmi?',
+        text: "Bu mehmonni o‘chirib tashlamoqchimisiz?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#e74c3c',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ha, o‘chir!',
+        cancelButtonText: 'Bekor qilish',
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+        guests.splice(index,1);
+        localStorage.setItem("guests", JSON.stringify(guests));
+        renderTable();
+        Swal.fire('O‘chirildi!','Mehmon muvaffaqiyatli o‘chirildi.','success');
+        }
+    });
+    }
+
+    function clearResponses() {
+    Swal.fire({
+        title: 'Haqiqatan ham?',
+        text: "Barcha javoblarni o‘chirib tashlamoqchimisiz?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ha, o‘chir!',
+        cancelButtonText: 'Bekor qilish',
+        showClass: { popup: 'animate__animated animate__zoomIn' },
+        hideClass: { popup: 'animate__animated animate__zoomOut' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+        localStorage.removeItem("guests");
+        guests = [];
+        renderTable();
+        Swal.fire('O‘chirildi!','Barcha javoblar o‘chirildi.','success');
+        }
+    });
+    }
+
+    function exportToExcel() {
+    let csvContent = "data:text/csv;charset=utf-8,№,Ism,Status,Stol,Vaqt\n";
+    guests.forEach((g,i) => { csvContent += `${i+1},${g.name},${g.status},${g.table},${g.time}\n`; });
+    const link = document.createElement("a");
+    link.setAttribute("href", encodeURI(csvContent));
+    link.setAttribute("download", "mehmonlar.csv");
+    document.body.appendChild(link);
+    link.click();
+    }
+
+    function logout() { sessionStorage.removeItem("loggedIn"); location.reload(); }
+
+    window.onload = function() {
+    if(sessionStorage.getItem("loggedIn") === "true") showPanel();
+    }
+
+    // 🔑 Enter bosilganda ham login bo‘lsin
+    document.getElementById("password").addEventListener("keydown", function(e){
+    if(e.key === "Enter") checkPassword();
+    });
+    </script>
+    </body>
+    </html>
